@@ -47,7 +47,7 @@ const Controlador = (() => {
         document.getElementById('btn-accept-confirm').addEventListener('click', handleConfirmDelete);
     }
 
-    function navigateTo(tabName) {
+    async function navigateTo(tabName) {
         currentTab = tabName;
         Vista.setActiveNav(tabName);
 
