@@ -149,7 +149,117 @@ const Modelo = (() => {
         await DatabaseManager.saveToIndexedDB();
     }
 
+    async function getGalacticWarData() {
+        const API_BASE = 'https://api.helldivers2.dev/api/v1';
+        const headers = {
+            'Accept': 'application/json',
+            'X-Super-Citizen': 'TerminalSES01-LocalApp'
+        };
+
+        try {
+            const [assignmentsRes, campaignsRes, planetsRes] = await Promise.all([
+                fetch(`${API_BASE}/assignments`, { headers }),
+                fetch(`${API_BASE}/campaigns`, { headers }),
+                fetch(`${API_BASE}/planets`, { headers })
+            ]);
+
+            if (!assignmentsRes.ok || !campaignsRes.ok || !planetsRes.ok) {
+                throw new Error(`HTTP ${assignmentsRes.status} / ${campaignsRes.status}`);
+            }
+
+            const assignments = await assignmentsRes.json();
+            const campaigns = await campaignsRes.json();
+            const planets = await planetsRes.json();
+
+            const planetMap = {};
+            if (Array.isArray(planets)) {
+                planets.forEach(p => {
+                    const idx = p.index ?? p.id;
+                    if (idx !== undefined) planetMap[idx] = p;
+                });
+            }
+
+            const formattedOrders = (Array.isArray(assignments) ? assignments : []).map(mo => {
+                const tasks = Array.isArray(mo.tasks) ? mo.tasks : [];
+                const progressList = Array.isArray(mo.progress) ? mo.progress : [];
+                const firstTask = tasks[0] || {};
+                const target = Number(firstTask.values?.[2] || firstTask.value || 100);
+                const current = Number(progressList[0] ?? 0);
+                const pct = target > 0 ? Math.min(100, Math.max(0, Math.round((current / target) * 100))) : 0;
+
+                return {
+                    title: mo.title || 'Orden Suprema Activa',
+                    briefing: mo.briefing || mo.description || 'Despliegue táctico en curso por orden del Alto Mando.',
+                    reward: mo.reward?.amount ? `${mo.reward.amount} Medallas` : 'Medallas de la Super Tierra',
+                    expiresIn: mo.expiration || 'Tiempo restante activo',
+                    progressPct: pct,
+                    currentText: `${current.toLocaleString('es-ES')} / ${target.toLocaleString('es-ES')}`
+                };
+            });
+
+            const formattedCampaigns = (Array.isArray(campaigns) ? campaigns : []).map(c => {
+                const pIndex = c.planet?.index ?? c.planetIndex;
+                const pInfo = planetMap[pIndex] || c.planet || {};
+                const isDefense = Boolean(c.defense) || String(c.type || '').toLowerCase().includes('def');
+                const maxHp = Number(pInfo.maxHealth || 1000000);
+                const curHp = Number(pInfo.health ?? maxHp);
+                const liberationPct = maxHp > 0
+                    ? Math.min(100, Math.max(0, Number((((maxHp - curHp) / maxHp) * 100).toFixed(1))))
+                    : 0;
+
+                return {
+                    planetName: pInfo.name || `Sector ${pIndex ?? 'Desconocido'}`,
+                    sector: pInfo.sector || 'Espacio de la Super Tierra',
+                    campaignType: isDefense ? 'DEFENSA' : 'ATAQUE / LIBERACIÓN',
+                    isDefense,
+                    players: Number(pInfo.statistics?.playerCount || c.players || 0),
+                    progressPct: liberationPct
+                };
+            });
+
+            return {
+                isFallback: false,
+                majorOrders: formattedOrders,
+                campaigns: formattedCampaigns
+            };
+        } catch (err) {
+            console.warn('Fallo al consultar API de Helldivers 2, usando respaldo local:', err);
+            return {
+                isFallback: true,
+                majorOrders: [
+                    {
+                        title: 'CONTENCIÓN EN EL FRENTE GALÁCTICO',
+                        briefing: 'Asegura los sectores clave y repele las ofensivas enemigas para mantener la estabilidad de la Super Tierra.',
+                        reward: '50 Medallas',
+                        expiresIn: 'Activo',
+                        progressPct: 68,
+                        currentText: '68%'
+                    }
+                ],
+                campaigns: [
+                    {
+                        planetName: 'Malevelon Creek',
+                        sector: 'Severin',
+                        campaignType: 'ATAQUE / LIBERACIÓN',
+                        isDefense: false,
+                        players: 14250,
+                        progressPct: 74.5
+                    },
+                    {
+                        planetName: 'Super Earth',
+                        sector: 'Sol',
+                        campaignType: 'DEFENSA',
+                        isDefense: true,
+                        players: 28900,
+                        progressPct: 42.0
+                    }
+                ]
+            };
+        }
+    }
+    
     return {
+        getGalacticWarData,
         getTableConfig,
         getAllTableNames,
         getStats,
