@@ -153,7 +153,8 @@ const Modelo = (() => {
         const API_BASE = 'https://api.helldivers2.dev/api/v1';
         const headers = {
             'Accept': 'application/json',
-            'X-Super-Citizen': 'TerminalSES01-LocalApp'
+            'X-Super-Client': 'TerminalSES01-Helldivers2',
+            'X-Super-Contact': 'alessandro.ct.9@gmail.com'
         };
 
         try {
