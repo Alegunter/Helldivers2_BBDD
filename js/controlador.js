@@ -65,6 +65,24 @@ const Controlador = (() => {
             return;
         }
 
+        if (tabName === 'guerra_galactica') {
+            document.getElementById('content-area').innerHTML = `
+                <div class="loading-box">
+                    <div class="spinner"></div>
+                    <p>SINCRONIZANDO TELEMETRÍA CON LA SUPER TIERRA...</p>
+                </div>
+            `;
+            const data = await Modelo.getGalacticWarData();
+            if (currentTab !== 'guerra_galactica') return;
+            Vista.renderGalacticWar(data);
+
+            const btnRefresh = document.getElementById('btn-refresh-gw');
+            if (btnRefresh) {
+                btnRefresh.addEventListener('click', () => navigateTo('guerra_galactica'));
+            }
+            return;
+        }
+        
         renderCurrentTable('');
     }
 
