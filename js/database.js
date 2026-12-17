@@ -152,7 +152,7 @@ const DatabaseManager = (() => {
             db = new SQL.Database(new Uint8Array(savedData));
         } else {
             try {
-                const res = await fetch('./db/super_tierra_helldivers2.sqlite');
+                const res = await fetch('./super_tierra_helldivers2.sqlite');
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const buffer = await res.arrayBuffer();
                 db = new SQL.Database(new Uint8Array(buffer));
