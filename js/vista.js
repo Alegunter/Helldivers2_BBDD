@@ -218,7 +218,77 @@ const Vista = (() => {
         document.getElementById('confirm-modal').classList.add('hidden');
     }
 
+    function renderGalacticWar(data) {
+        pageTitle().textContent = '☀ GUERRA GALÁCTICA';
+        pageSubtitle().textContent = 'Órdenes Supremas y campañas activas de ataque y defensa';
+        topBarActions().innerHTML = `
+            <button class="btn-secondary" id="btn-refresh-gw">↻ ACTUALIZAR API</button>
+        `;
+
+        const ordersHtml = data.majorOrders.length === 0
+            ? '<p class="empty-cell">No hay Órdenes Supremas activas en este momento.</p>'
+            : data.majorOrders.map(mo => `
+                <div class="mo-card">
+                    <div class="mo-title">${escapeHtml(mo.title)}</div>
+                    <p class="mo-brief">${escapeHtml(mo.briefing)}</p>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" style="width: ${mo.progressPct}%"></div>
+                    </div>
+                    <div class="campaign-stats">
+                        <span>PROGRESO: ${mo.progressPct}%</span>
+                        <span>${escapeHtml(mo.currentText)}</span>
+                    </div>
+                    <div class="mo-meta" style="margin-top:10px;">
+                        <span class="badge">★ ${escapeHtml(mo.reward)}</span>
+                        <span class="badge">⏱ ${escapeHtml(mo.expiresIn)}</span>
+                    </div>
+                </div>
+            `).join('');
+
+        const campaignsHtml = data.campaigns.length === 0
+            ? '<p class="empty-cell">No hay campañas activas de ataque o defensa.</p>'
+            : data.campaigns.map(c => `
+                <div class="campaign-card ${c.isDefense ? 'defensa' : ''}">
+                    <div class="campaign-header">
+                        <div>
+                            <div class="planet-name">${escapeHtml(c.planetName)}</div>
+                            <div class="subtitle">${escapeHtml(c.sector)}</div>
+                        </div>
+                        <span class="campaign-tag ${c.isDefense ? 'defensa' : ''}">${escapeHtml(c.campaignType)}</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" style="width: ${c.progressPct}%"></div>
+                    </div>
+                    <div class="campaign-stats">
+                        <span>PROGRESO: ${c.progressPct}%</span>
+                        <span>HELLDIVERS: ${c.players.toLocaleString('es-ES')}</span>
+                    </div>
+                </div>
+            `).join('');
+
+        const fallbackNote = data.isFallback
+            ? `<div class="alert alert-error" style="margin-bottom:14px;">
+                <span>⚠ No se pudo conectar con api.helldivers2.dev en este entorno (posible restricción de red o CORS al abrir con file://). Mostrando datos de respaldo.</span>
+               </div>`
+            : '';
+
+        contentArea().innerHTML = `
+            ${fallbackNote}
+            <div class="galactic-grid">
+                <div class="panel-box">
+                    <h3>★ ORDEN SUPREMA ACTUAL</h3>
+                    ${ordersHtml}
+                </div>
+                <div class="panel-box">
+                    <h3>⌖ CAMPAÑAS ACTIVAS (ATAQUE / DEFENSA)</h3>
+                    <div class="campaign-list">${campaignsHtml}</div>
+                </div>
+            </div>
+        `;
+    }
+    
     return {
+        renderGalacticWar,
         setDbStatus,
         setActiveNav,
         showAlert,
