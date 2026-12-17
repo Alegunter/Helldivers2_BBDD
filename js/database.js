@@ -151,18 +151,25 @@ const DatabaseManager = (() => {
         if (savedData) {
             db = new SQL.Database(new Uint8Array(savedData));
         } else {
-            db = new SQL.Database();
+            try {
+                const res = await fetch('./db/super_tierra_helldivers2.sqlite');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const buffer = await res.arrayBuffer();
+                db = new SQL.Database(new Uint8Array(buffer));
+            } catch (err) {
+                console.warn('No se pudo cargar el .sqlite del repositorio, creando base nueva:', err);
+                db = new SQL.Database();
+                db.run(SCHEMA_SQL);
+                if (typeof SEED_DATA_SQL !== 'undefined') {
+                    db.run(SEED_DATA_SQL);
+                }
+            }
+            await saveToIndexedDB();
         }
 
         // Activar claves ajenas en cada conexión
         db.run('PRAGMA foreign_keys = ON;');
-        // Asegurar que las tablas existan
         db.run(SCHEMA_SQL);
-
-        if (!savedData) {
-            db.run(SEED_DATA_SQL);
-            await saveToIndexedDB();
-        }
 
         return db;
     }
